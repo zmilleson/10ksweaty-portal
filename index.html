@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10K Sweaty Portal</title>
+<style>
+  :root {
+    --bg: #07060f;
+    --ink: #f4f1ff;
+    --muted: #a49cc4;
+    --pink: #ff3d9a;
+    --cyan: #2de2ff;
+    --lime: #7dff5a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(ellipse at 50% 0%, #1d1240 0%, var(--bg) 60%);
+    color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  #stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+  main {
+    position: relative; z-index: 1;
+    max-width: 1000px; margin: 0 auto;
+    padding: 72px 24px 48px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+
+  h1 {
+    font-size: clamp(2.6rem, 8vw, 5rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    text-align: center;
+    line-height: 1;
+    background: linear-gradient(90deg, var(--pink), #b06bff, var(--cyan));
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 24px rgba(176, 107, 255, .45));
+  }
+  .tagline {
+    margin-top: 14px; color: var(--muted);
+    font-size: 1.05rem; letter-spacing: .2em; text-transform: uppercase;
+  }
+
+  .games {
+    margin-top: 56px; width: 100%;
+    display: grid; gap: 28px;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+
+  .game {
+    --glow: var(--cyan);
+    position: relative;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 36px 24px 28px;
+    border-radius: 22px;
+    background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+    border: 1px solid rgba(255,255,255,.12);
+    color: inherit; text-decoration: none;
+    cursor: pointer;
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+    overflow: hidden;
+  }
+  .game::before {
+    content: ""; position: absolute; inset: -40%;
+    background: conic-gradient(from 0deg, transparent, var(--glow), transparent 30%);
+    opacity: 0; transition: opacity .3s;
+    animation: spin 4s linear infinite;
+    z-index: -1;
+  }
+  .game::after {
+    content: ""; position: absolute; inset: 2px; border-radius: 20px;
+    background: #110c24; z-index: -1;
+  }
+  .game:hover, .game:focus-visible {
+    transform: translateY(-6px) scale(1.02);
+    box-shadow: 0 0 40px -6px var(--glow);
+    border-color: transparent;
+    outline: none;
+  }
+  .game:hover::before, .game:focus-visible::before { opacity: 1; }
+
+  .logo { width: 150px; height: 150px; transition: transform .4s ease; }
+  .game:hover .logo { transform: rotate(-6deg) scale(1.08); }
+
+  .game h2 { margin-top: 18px; font-size: 1.7rem; font-weight: 800; }
+  .game .url { margin-top: 6px; color: var(--muted); font-size: .9rem; }
+  .game .play {
+    margin-top: 20px; padding: 10px 26px; border-radius: 999px;
+    font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: .85rem;
+    color: #0b0718; background: var(--glow);
+    box-shadow: 0 0 18px -2px var(--glow);
+  }
+
+  footer { margin-top: 56px; color: var(--muted); font-size: .85rem; opacity: .7; }
+
+  /* ---------- Portal ---------- */
+  #portal {
+    position: fixed; inset: 0; z-index: 50;
+    pointer-events: none; visibility: hidden;
+  }
+  #portal.on { visibility: visible; pointer-events: all; }
+  .vortex {
+    position: absolute;
+    width: 40px; height: 40px;
+    left: var(--x); top: var(--y);
+    transform: translate(-50%, -50%) scale(0);
+    border-radius: 50%;
+  }
+  .vortex.ring {
+    background:
+      repeating-conic-gradient(from 0deg, var(--c1) 0 12deg, var(--c2) 12deg 24deg, #0b0718 24deg 36deg);
+    -webkit-mask: radial-gradient(circle, transparent 18%, #000 19%, #000 68%, transparent 70%);
+            mask: radial-gradient(circle, transparent 18%, #000 19%, #000 68%, transparent 70%);
+    filter: blur(1px);
+  }
+  .vortex.core {
+    background: radial-gradient(circle, #fff 0%, var(--c2) 25%, var(--c1) 55%, #07060f 72%);
+  }
+  #portal.on .vortex.ring { animation: open 1.6s cubic-bezier(.6,.05,.4,1) forwards, swirl .9s linear infinite; }
+  #portal.on .vortex.ring.r2 { animation: open 1.6s .1s cubic-bezier(.6,.05,.4,1) forwards, swirl .6s linear infinite reverse; opacity: .7; }
+  #portal.on .vortex.core { animation: open 1.6s .25s cubic-bezier(.7,0,.3,1) forwards; }
+  #portal .label {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: clamp(1.4rem, 4vw, 2.4rem); font-weight: 900; letter-spacing: .08em;
+    text-transform: uppercase; color: #fff; text-align: center;
+    text-shadow: 0 0 20px var(--c2), 0 0 40px var(--c1);
+    opacity: 0;
+  }
+  #portal.on .label { animation: label 1.6s ease forwards; }
+  #portal .flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+  #portal.on .flash { animation: flash 1.75s ease-in forwards; }
+  body.warping main { animation: suck 1.4s cubic-bezier(.6,0,.4,1) forwards; }
+
+  @keyframes spin  { to { transform: rotate(360deg); } }
+  @keyframes swirl { to { rotate: 360deg; } }
+  @keyframes open  {
+    0%   { transform: translate(-50%, -50%) scale(0); }
+    35%  { transform: translate(-50%, -50%) scale(6); }
+    100% { transform: translate(-50%, -50%) scale(120); }
+  }
+  @keyframes label {
+    0%, 25% { opacity: 0; transform: translate(-50%, -50%) scale(.6); }
+    50%     { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    85%     { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+    100%    { opacity: 0; transform: translate(-50%, -50%) scale(2); }
+  }
+  @keyframes flash { 0%, 80% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes suck  {
+    to { transform: scale(.4) rotate(25deg); opacity: 0; filter: blur(6px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .game::before { animation: none; }
+    #portal.on .vortex, #portal.on .label { animation-duration: .01s !important; }
+    body.warping main { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<main>
+  <h1>10K Sweaty Portal</h1>
+  <p class="tagline">Pick a game. Step through.</p>
+
+  <section class="games" id="games"></section>
+
+  <footer>&copy; <span id="year"></span> 10K Sweaty</footer>
+</main>
+
+<div id="portal" aria-hidden="true">
+  <div class="vortex ring"></div>
+  <div class="vortex ring r2"></div>
+  <div class="vortex core"></div>
+  <div class="label"></div>
+  <div class="flash"></div>
+</div>
+
+<script>
+/* =========================================================
+   ADD NEW GAMES HERE — copy one block and change the values.
+   logo: one of the logo names in LOGOS below (or add your own SVG).
+   ========================================================= */
+const GAMES = [
+  {
+    name: "Beat That",
+    url: "https://beatthat.10ksweaty.com",
+    logo: "card",
+    colors: ["#ff3d9a", "#ffd23d"],
+  },
+  {
+    name: "Snakebite",
+    url: "https://snake.10ksweaty.com",
+    logo: "snake",
+    colors: ["#2bd96b", "#7dff5a"],
+  },
+];
+
+const LOGOS = {
+  // Playing card with "BT" on the front
+  card: `
+    <svg class="logo" viewBox="0 0 160 160" aria-hidden="true">
+      <g transform="rotate(-10 80 80)">
+        <rect x="38" y="18" width="88" height="124" rx="10" fill="#2a1d55" transform="rotate(14 80 80)"/>
+        <rect x="36" y="18" width="88" height="124" rx="10" fill="#fff" stroke="#ff3d9a" stroke-width="3"/>
+        <rect x="44" y="26" width="72" height="108" rx="6" fill="none" stroke="#ffd0e6" stroke-width="1.5"/>
+        <text x="46" y="44" font-family="Segoe UI, sans-serif" font-weight="900" font-size="14" fill="#e0115f">BT</text>
+        <text x="114" y="122" font-family="Segoe UI, sans-serif" font-weight="900" font-size="14" fill="#e0115f"
+              transform="rotate(180 114 117)">BT</text>
+        <text x="80" y="96" text-anchor="middle" font-family="Segoe UI, sans-serif" font-weight="900"
+              font-size="44" fill="#e0115f" letter-spacing="-1">BT</text>
+      </g>
+    </svg>`,
+  // Coiled snake
+  snake: `
+    <svg class="logo" viewBox="0 0 160 160" aria-hidden="true">
+      <defs>
+        <linearGradient id="sk" x1="0" x2="1" y1="0" y2="1">
+          <stop offset="0" stop-color="#7dff5a"/><stop offset="1" stop-color="#14a84a"/>
+        </linearGradient>
+      </defs>
+      <path d="M30 128 C 10 100, 60 92, 80 108 S 140 120, 128 92 S 60 80, 52 60 S 90 22, 112 40"
+            fill="none" stroke="url(#sk)" stroke-width="18" stroke-linecap="round"/>
+      <path d="M30 128 C 10 100, 60 92, 80 108 S 140 120, 128 92 S 60 80, 52 60 S 90 22, 112 40"
+            fill="none" stroke="#0e6b31" stroke-width="18" stroke-linecap="round"
+            stroke-dasharray="2 12" opacity=".55"/>
+      <ellipse cx="118" cy="40" rx="18" ry="13" fill="#3fdc5e" transform="rotate(20 118 40)"/>
+      <circle cx="121" cy="33" r="4" fill="#fff"/><circle cx="122" cy="33" r="2" fill="#111"/>
+      <circle cx="127" cy="43" r="1.6" fill="#0e6b31"/>
+      <path d="M134 47 L 148 52 M 148 52 L 154 48 M 148 52 L 153 58"
+            stroke="#ff3d5a" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    </svg>`,
+};
+
+/* ---------- build the cards ---------- */
+const grid = document.getElementById("games");
+GAMES.forEach(g => {
+  const a = document.createElement("a");
+  a.className = "game";
+  a.href = g.url;
+  a.style.setProperty("--glow", g.colors[1]);
+  a.innerHTML = `${LOGOS[g.logo] || ""}
+    <h2>${g.name}</h2>
+    <span class="url">${g.url.replace(/^https?:\/\//, "")}</span>
+    <span class="play">Enter portal</span>`;
+  a.addEventListener("click", e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return; // allow open-in-new-tab
+    e.preventDefault();
+    openPortal(g, e.clientX || innerWidth / 2, e.clientY || innerHeight / 2);
+  });
+  grid.appendChild(a);
+});
+document.getElementById("year").textContent = new Date().getFullYear();
+
+/* ---------- portal animation ---------- */
+const portal = document.getElementById("portal");
+let warping = false;
+function openPortal(game, x, y) {
+  if (warping) return;
+  warping = true;
+  portal.style.setProperty("--x", x + "px");
+  portal.style.setProperty("--y", y + "px");
+  portal.style.setProperty("--c1", game.colors[0]);
+  portal.style.setProperty("--c2", game.colors[1]);
+  portal.querySelector(".label").textContent = `Entering ${game.name}`;
+  document.body.style.transformOrigin = `${x}px ${y}px`;
+  document.querySelector("main").style.transformOrigin = `${x}px ${y}px`;
+  document.body.classList.add("warping");
+  portal.classList.add("on");
+  starSpeed = 25;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  setTimeout(() => { location.href = game.url; }, reduced ? 150 : 1700);
+}
+// Reset when coming back with the browser Back button
+addEventListener("pageshow", () => {
+  warping = false; starSpeed = 1;
+  portal.classList.remove("on");
+  document.body.classList.remove("warping");
+});
+
+/* ---------- starfield ---------- */
+const cv = document.getElementById("stars"), ctx = cv.getContext("2d");
+let stars = [], starSpeed = 1;
+function resize() {
+  cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+  stars = Array.from({ length: 220 }, () => ({
+    x: (Math.random() - .5) * cv.width, y: (Math.random() - .5) * cv.height, z: Math.random() * cv.width,
+  }));
+}
+function tick() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const cx = cv.width / 2, cy = cv.height / 2;
+  for (const s of stars) {
+    s.z -= starSpeed * 1.2;
+    if (s.z <= 1) { s.z = cv.width; s.x = (Math.random() - .5) * cv.width; s.y = (Math.random() - .5) * cv.height; }
+    const k = 300 / s.z, px = cx + s.x * k, py = cy + s.y * k;
+    const r = Math.max(.4, (1 - s.z / cv.width) * 2.2) * devicePixelRatio;
+    ctx.fillStyle = `rgba(220,215,255,${1 - s.z / cv.width})`;
+    ctx.beginPath(); ctx.arc(px, py, r, 0, 6.283); ctx.fill();
+  }
+  requestAnimationFrame(tick);
+}
+addEventListener("resize", resize);
+resize(); tick();
+</script>
+</body>
+</html>
